@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Bizname Age Calculator</title>
+  <meta name="description" content="Bizname Age Calculator — precise age, next birthday countdown, save & export history.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1: #0f1724;
+      --card: #0b1220;
+      --accent: #ff5c8a;
+      --accent-2: #6be5ff;
+      --muted: #9fb0c7;
+      --glass: rgba(255,255,255,0.03);
+      --radius: 12px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#031021,#071229 60%,#071826);font-family:Inter,system-ui,Segoe UI,Roboto,-apple-system,Arial;color:#eaf3ff}
+    .wrap{max-width:1100px;margin:24px auto;padding:18px;display:grid;grid-template-columns:1fr 360px;gap:18px}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:#04181a;font-weight:800;font-size:18px}
+    h1{font-size:20px;margin:0}
+    .tag{color:var(--muted);font-size:13px}
+    /* Left / main card */
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:var(--radius); padding:18px; box-shadow:0 8px 30px rgba(2,6,23,0.6); border:1px solid rgba(255,255,255,0.02);
+    }
+    form .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    label{display:block;font-weight:600;color:var(--muted);font-size:13px;margin-bottom:6px}
+    input[type="text"], input[type="date"], input[type="time"], input[type="datetime-local"], textarea, select{
+      background: rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.03); padding:10px 12px; border-radius:10px; color:#eaf3ff; font-size:14px;
+      width:100%;
+    }
+    textarea{min-height:72px; resize:vertical;}
+    .col{flex:1; min-width:120px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap}
+    button{
+      background:linear-gradient(90deg,var(--accent),var(--accent-2));
+      border:none;color:#04161a;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(107,229,255,0.04);
+    }
+    button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.05);color:var(--muted);font-weight:600}
+    .muted{color:var(--muted);font-size:13px}
+    hr{border:none;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.03),transparent);margin:12px 0;border-radius:2px}
+    /* Result area */
+    .result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+    .stat{background:var(--glass);padding:10px;border-radius:10px;text-align:center}
+    .stat .label{font-size:12px;color:var(--muted);display:block}
+    .stat .value{font-size:18px;font-weight:700;color:#fff;margin-top:6px}
+    .countdown{margin-top:12px;padding:12px;border-radius:10px;background:linear-gradient(90deg, rgba(255,92,138,0.06), rgba(107,229,255,0.03));display:flex;justify-content:space-between;align-items:center}
+    .countdown .when{font-weight:700}
+    /* Sidebar */
+    aside .section{margin-bottom:12px}
+    table{width:100%;border-collapse:collapse;font-size:13px;color:var(--muted)}
+    th,td{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.02);text-align:left}
+    th{color:var(--muted);font-size:12px}
+    .history-wrap{max-height:320px;overflow:auto;border-radius:8px;padding:6px;background:rgba(255,255,255,0.01)}
+    .footer{text-align:center;color:var(--muted);font-size:13px;margin-top:10px}
+    /* small screens */
+    @media (max-width:980px){
+      .wrap{grid-template-columns:1fr;padding:14px}
+      .result-grid{grid-template-columns:repeat(2,1fr)}
+    }
+    /* subtle animations */
+    .fade-in{animation:fadeIn 0.9s ease both}
+    @keyframes fadeIn{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:translateY(0)}}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);font-weight:700;color:var(--muted);font-size:13px}
+  </style>
+</head>
+<body>
+  <div style="max-width:1200px;margin:20px auto;padding:12px;">
+    <header style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+      <div class="brand">
+        <div class="logo">BA</div>
+        <div>
+          <h1>Bizname Age Calculator</h1>
+          <div class="tag">Precise age breakdown • live milliseconds • next birthday • save & export</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <button id="btnLive" class="secondary" title="Toggle live updates">Start Live</button>
+        <button id="btnClearUI" class="secondary" title="Reset displayed results">Reset View</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- Left: calculator + results -->
+      <section class="card fade-in" aria-labelledby="calcLabel" style="min-height:520px">
+        <div id="calcLabel" style="display:flex;justify-content:space-between;align-items:center">
+          <strong>Calculate Age</strong>
+          <span class="pill" id="localTime"></span>
+        </div>
+
+        <form id="ageForm" autocomplete="off" style="margin-top:12px">
+          <div class="row">
+            <div style="flex:1">
+              <label for="name">Name (optional)</label>
+              <input id="name" type="text" placeholder="e.g. Alex">
+            </div>
+            <div style="width:140px">
+              <label for="tz">Timezone</label>
+              <select id="tz" title="Display timezone" style="width:100%">
+                <option value="local">Local</option>
+                <option value="utc">UTC</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col">
+              <label for="dobPicker">Date of Birth (picker)</label>
+              <input id="dobPicker" type="date" aria-label="Date of birth (picker)">
+            </div>
+            <div style="width:150px">
+              <label for="timePicker">Time (optional)</label>
+              <input id="timePicker" type="time" step="1" aria-label="Time of birth (optional)">
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col">
+              <label for="dobManual">Or enter manually (YYYY-MM-DD)</label>
+              <input id="dobManual" type="text" placeholder="YYYY-MM-DD">
+            </div>
+            <div style="width:120px">
+              <label>&nbsp;</label>
+              <button id="btnCompute" type="button">Compute</button>
+            </div>
+          </div>
+
+          <div class="row" style="align-items:center">
+            <div style="flex:1">
+              <label for="notes">Notes (optional)</label>
+              <input id="notes" type="text" placeholder="Why you're calculating (optional)">
+            </div>
+            <div style="width:140px">
+              <label>&nbsp;</label>
+              <div style="display:flex;gap:8px">
+                <button id="btnSave" type="button" class="secondary">Save</button>
+                <button id="btnExport" type="button" class="secondary">Export CSV</button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <hr>
+
+        <div aria-live="polite">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>Age (live)</strong>
+            <div class="muted">Updates down to milliseconds</div>
+          </div>
+
+          <div class="result-grid" id="ageGrid" style="margin-top:12px">
+            <div class="stat"><span class="label">Years</span><span class="value" id="years">—</span></div>
+            <div class="stat"><span class="label">Months</span><span class="value" id="months">—</span></div>
+            <div class="stat"><span class="label">Days</span><span class="value" id="days">—</span></div>
+            <div class="stat"><span class="label">Hours</span><span class="value" id="hours">—</span></div>
+            <div class="stat"><span class="label">Minutes</span><span class="value" id="minutes">—</span></div>
+            <div class="stat"><span class="label">Seconds</span><span class="value" id="seconds">—</span></div>
+            <div class="stat"><span class="label">Milliseconds</span><span class="value" id="milliseconds">—</span></div>
+            <div class="stat"><span class="label">Age as decimal years</span><span class="value" id="yearsDecimal">—</span></div>
+          </div>
+
+          <div class="countdown" style="margin-top:14px">
+            <div>
+              <div class="muted">Next birthday</div>
+              <div style="font-weight:800" id="nextBirthdayWhen">—</div>
+            </div>
+            <div style="text-align:right">
+              <div class="muted">Countdown</div>
+              <div style="font-weight:800" id="nextBirthdayCountdown">—</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center;">
+            <button id="btnCountdownCopy" class="secondary">Copy Next Bday</button>
+            <button id="btnSaveSnapshot" class="secondary">Save Snapshot</button>
+            <div style="flex:1"></div>
+            <button id="btnClearHistory" class="secondary">Clear All History</button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Right: history & help -->
+      <aside>
+        <div class="card fade-in">
+          <strong>History & Leaderboard</strong>
+          <div class="muted" style="margin-top:6px;font-size:13px">Saved calculations are stored locally on this device (browser).</div>
+          <div style="margin-top:10px" class="history-wrap" id="historyWrap" role="region" aria-live="polite">
+            <table id="historyTable" style="width:100%">
+              <thead><tr><th>Name</th><th>Age</th><th>When</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div id="noHistory" class="muted" style="padding:10px;text-align:center">No saved records yet.</div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="btnExportAll" class="secondary">Export All CSV</button>
+            <button id="btnImportSample" class="secondary">Load Sample</button>
+          </div>
+        </div>
+
+        <div class="card fade-in" style="margin-top:12px">
+          <strong>Tips & Features</strong>
+          <ul style="color:var(--muted);margin-top:8px">
+            <li>Use the date picker or type manually. Time is optional (midnight assumed).</li>
+            <li>Press <kbd>Compute</kbd> for a one-time calculation; press <kbd>Start Live</kbd> to update every 50ms.</li>
+            <li>Save snapshots to the local history and export as CSV anytime.</li>
+            <li>All stored locally — nothing is sent to a server.</li>
+          </ul>
+        </div>
+
+        <div class="footer">Bizname Age Calculator • © <span id="yearNow"></span></div>
+      </aside>
+    </main>
+  </div>
+
+<script>
+/* Bizname Age Calculator — Single-file app
+   Features:
+   - Manual + date picker + time input
+   - Precise age components (Y/M/D/h/m/s/ms)
+   - Next birthday time & countdown
+   - Live update mode (milliseconds)
+   - Save history to localStorage, export CSV, clear, sample data
+*/
+
+// Helpers
+const $ = q => document.querySelector(q);
+const $$ = q => Array.from(document.querySelectorAll(q));
+const pad = (n, len=2) => String(n).padStart(len,'0');
+const nowISO = (d=new Date()) => d.toISOString();
+
+// DOM
+const nameInput = $('#name');
+const dobPicker = $('#dobPicker');
+const timePicker = $('#timePicker');
+const dobManual = $('#dobManual');
+const btnCompute = $('#btnCompute');
+const btnLive = $('#btnLive');
+const btnSave = $('#btnSave');
+const btnExport = $('#btnExport');
+const btnExportAll = $('#btnExportAll');
+const btnSaveSnapshot = $('#btnSaveSnapshot');
+const btnClearHistory = $('#btnClearHistory');
+const btnClearUI = $('#btnClearUI');
+const btnCountdownCopy = $('#btnCountdownCopy');
+const btnSaveSnapshotSimple = $('#btnSaveSnapshot');
+
+const tzSelect = $('#tz');
+const notesInput = $('#notes');
+
+const yearsEl = $('#years'), monthsEl = $('#months'), daysEl = $('#days'),
+      hoursEl = $('#hours'), minutesEl = $('#minutes'), secondsEl = $('#seconds'),
+      msEl = $('#milliseconds'), yearsDecEl = $('#yearsDecimal'),
+      nextWhenEl = $('#nextBirthdayWhen'), nextCountdownEl = $('#nextBirthdayCountdown'),
+      historyTableBody = $('#historyTable tbody'), noHistoryEl = $('#noHistory'),
+      localTimeEl = $('#localTime'), yearNowEl = $('#yearNow');
+
+// Storage key
+const STORE_KEY = 'bizname_age_history_v1';
+
+// State
+let liveMode = false;
+let liveInterval = null;
+let lastCalc = null;
+
+// Utilities: parse a DOB from inputs (date picker takes precedence, then manual)
+function buildDobFromInputs(){
+  const pick = dobPicker.value && dobPicker.value.trim();
+  const manual = dobManual.value && dobManual.value.trim();
+  const time = timePicker.value && timePicker.value.trim();
+  let dateStr = '';
+  if(pick) dateStr = pick;
+  else if(manual) dateStr = manual;
+  else return null;
+  // combine with time if present
+  if(time){
+    // time might be "HH:MM" or "HH:MM:SS"
+    return new Date(`${dateStr}T${time}`);
+  } else {
+    // treat as local midnight
+    return new Date(`${dateStr}T00:00:00`);
+  }
+}
+
+// Accurate age computation using component borrowing
+function computeAgeComponents(dob, now=new Date()){
+  if(!(dob instanceof Date) || isNaN(dob)) return null;
+  // ensure both are in local time context
+  // Start with component differences
+  let y = now.getFullYear() - dob.getFullYear();
+  let m = now.getMonth() - dob.getMonth();
+  let d = now.getDate() - dob.getDate();
+  let H = now.getHours() - dob.getHours();
+  let M = now.getMinutes() - dob.getMinutes();
+  let S = now.getSeconds() - dob.getSeconds();
+  let MS = now.getMilliseconds() - dob.getMilliseconds();
+
+  // Borrowing
+  if (MS < 0) { MS += 1000; S -= 1; }
+  if (S < 0) { S += 60; M -= 1; }
+  if (M < 0) { M += 60; H -= 1; }
+  if (H < 0) { H += 24; d -= 1; }
+
+  if (d < 0) {
+    // borrow from previous month
+    const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0); // last day of prev month
+    d += prevMonth.getDate();
+    m -= 1;
+  }
+  if (m < 0) {
+    m += 12;
+    y -= 1;
+  }
+  // age in decimal years (approx) with ms precision
+  const totalMs = now - dob;
+  const decimalYears = totalMs / (365.2425 * 24 * 60 * 60 * 1000);
+  // Next birthday:
+  let nextB = new Date(dob);
+  nextB.setFullYear(now.getFullYear());
+  // If birth on Feb 29 and next year is not leap, JS will roll it to Mar 1. That's acceptable.
+  if (nextB <= now) nextB.setFullYear(now.getFullYear() + 1);
+  // Countdown components for next birthday
+  const cdMsTotal = nextB - now;
+  const cdDays = Math.floor(cdMsTotal / (24*3600*1000));
+  let rem = cdMsTotal - cdDays * 24*3600*1000;
+  const cdH = Math.floor(rem / (3600*1000)); rem -= cdH * 3600*1000;
+  const cdM = Math.floor(rem / (60*1000)); rem -= cdM * 60*1000;
+  const cdS = Math.floor(rem / 1000); rem -= cdS * 1000;
+  const cdMS = rem;
+
+  return {
+    years: y, months: m, days: d,
+    hours: H, minutes: M, seconds: S, milliseconds: MS,
+    decimalYears: decimalYears,
+    nextBirthday: nextB,
+    countdown: {days:cdDays, hours:cdH, minutes:cdM, seconds:cdS, milliseconds:cdMS},
+    totalMs
+  };
+}
+
+// Render results to UI
+function renderResult(comp){
+  if(!comp){
+    yearsEl.textContent = monthsEl.textContent = daysEl.textContent =
+      hoursEl.textContent = minutesEl.textContent = secondsEl.textContent = msEl.textContent = yearsDecEl.textContent = '—';
+    nextWhenEl.textContent = '—';
+    nextCountdownEl.textContent = '—';
+    return;
+  }
+  yearsEl.textContent = comp.years;
+  monthsEl.textContent = comp.months;
+  daysEl.textContent = comp.days;
+  hoursEl.textContent = comp.hours;
+  minutesEl.textContent = comp.minutes;
+  secondsEl.textContent = comp.seconds;
+  msEl.textContent = comp.milliseconds;
+  yearsDecEl.textContent = (comp.decimalYears).toFixed(8);
+  nextWhenEl.textContent = comp.nextBirthday.toLocaleString();
+  const c = comp.countdown;
+  nextCountdownEl.textContent = `${c.days}d ${c.hours}h ${c.minutes}m ${c.seconds}s ${c.milliseconds}ms`;
+}
+
+// Compute now and render once
+function computeAndRender(){
+  const dob = buildDobFromInputs();
+  if(!dob || isNaN(dob)) { renderResult(null); return null; }
+  const tz = tzSelect.value;
+  let now = new Date();
+  if(tz === 'utc'){
+    // Convert to equivalent UTC-based now and dob in UTC
+    // We'll compute using local Date but display nextBirthday in UTC string for clarity
+    // Simpler: use Date objects but for display, nextBirthday.toUTCString() if tz=utc
+  }
+  const comp = computeAgeComponents(dob, now);
+  lastCalc = {dob, computedAt: now, comp};
+  renderResult(comp);
+  return lastCalc;
+}
+
+// Live mode toggling
+function startLive(){
+  if(liveMode) return;
+  liveMode = true;
+  btnLive.textContent = 'Stop Live';
+  // update 20 times/sec for smooth ms
+  liveInterval = setInterval(()=> computeAndRender(), 50);
+}
+function stopLive(){
+  if(!liveMode) return;
+  liveMode = false;
+  btnLive.textContent = 'Start Live';
+  clearInterval(liveInterval);
+  liveInterval = null;
+}
+
+// Save to history (localStorage)
+function saveRecord(record){
+  const arr = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+  arr.unshift(record); // newest first
+  // keep at most 200 records
+  if(arr.length > 200) arr.length = 200;
+  localStorage.setItem(STORE_KEY, JSON.stringify(arr));
+  renderHistory();
+}
+
+// Render history table
+function renderHistory(){
+  const arr = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+  historyTableBody.innerHTML = '';
+  if(!arr.length){ noHistoryEl.style.display = 'block'; $('#historyTable').style.display='none'; return; }
+  noHistoryEl.style.display = 'none'; $('#historyTable').style.display = 'table';
+  for(const r of arr){
+    const tr = document.createElement('tr');
+    const ageText = `${r.years}y ${r.months}m ${r.days}d ${r.hours}h`;
+    tr.innerHTML = `<td>${escapeHtml(r.name||'—')}</td><td>${escapeHtml(ageText)}</td><td style="font-size:12px;color:var(--muted)">${new Date(r.computedAt).toLocaleString()}</td>`;
+    // make row clickable to show details
+    tr.addEventListener('click', ()=> showRecordDetails(r));
+    historyTableBody.appendChild(tr);
+  }
+}
+
+// Show details for a saved record
+function showRecordDetails(r){
+  alert(`Name: ${r.name || '—'}\nDOB: ${r.dob}\nSaved: ${new Date(r.computedAt).toLocaleString()}\n\nAge: ${r.years} years, ${r.months} months, ${r.days} days, ${r.hours} hours, ${r.minutes} mins, ${r.seconds} s, ${r.milliseconds} ms\n\nNext Birthday: ${new Date(r.nextBirthday).toLocaleString()}\nNotes: ${r.notes || '—'}`);
+}
+
+// Export single record or current displayed as CSV
+function exportCurrentCSV(){
+  if(!lastCalc){ alert('No calculation to export.'); return; }
+  const r = {
+    name: nameInput.value || '',
+    dob: lastCalc.dob.toISOString(),
+    computedAt: lastCalc.computedAt.toISOString(),
+    years: lastCalc.comp.years, months: lastCalc.comp.months, days: lastCalc.comp.days,
+    hours: lastCalc.comp.hours, minutes: lastCalc.comp.minutes, seconds: lastCalc.comp.seconds, milliseconds: lastCalc.comp.milliseconds,
+    nextBirthday: lastCalc.comp.nextBirthday.toISOString(),
+    notes: notesInput.value || ''
+  };
+  const csv = toCSV([r]);
+  downloadBlob(csv, 'bizname-age-current.csv');
+}
+
+// Export all stored history as CSV
+function exportAllCSV(){
+  const arr = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+  if(!arr.length){ alert('No saved records to export.'); return; }
+  const csv = toCSV(arr);
+  downloadBlob(csv, 'bizname-age-history.csv');
+}
+
+// CSV helper
+function toCSV(arr){
+  if(!arr || !ar
